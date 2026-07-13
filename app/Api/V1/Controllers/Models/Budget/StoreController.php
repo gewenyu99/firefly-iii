@@ -28,6 +28,7 @@ use FireflyIII\Api\V1\Controllers\Controller;
 use FireflyIII\Api\V1\Requests\Models\Budget\StoreRequest;
 use FireflyIII\Exceptions\FireflyException;
 use FireflyIII\Repositories\Budget\BudgetRepositoryInterface;
+use FireflyIII\Services\PostHogService;
 use FireflyIII\Support\JsonApi\Enrichments\BudgetEnrichment;
 use FireflyIII\Transformers\BudgetTransformer;
 use FireflyIII\User;
@@ -83,6 +84,7 @@ final class StoreController extends Controller
         $transformer->setParameters($this->parameters);
 
         $resource    = new Item($budget, $transformer, 'budgets');
+        app(PostHogService::class)->capture((string) $admin->id, 'budget_created');
 
         return response()->json($manager->createData($resource)->toArray())->header('Content-Type', self::CONTENT_TYPE);
     }

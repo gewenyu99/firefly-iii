@@ -27,6 +27,7 @@ namespace FireflyIII\Api\V1\Controllers\Models\Account;
 use FireflyIII\Api\V1\Controllers\Controller;
 use FireflyIII\Api\V1\Requests\Models\Account\StoreRequest;
 use FireflyIII\Repositories\Account\AccountRepositoryInterface;
+use FireflyIII\Services\PostHogService;
 use FireflyIII\Support\JsonApi\Enrichments\AccountEnrichment;
 use FireflyIII\Transformers\AccountTransformer;
 use FireflyIII\User;
@@ -81,6 +82,9 @@ final class StoreController extends Controller
         $transformer = app(AccountTransformer::class);
 
         $resource    = new Item($account, $transformer, self::RESOURCE_KEY);
+        app(PostHogService::class)->capture((string) $admin->id, 'account_created', [
+            'account_type' => (string) $account->accountType->type,
+        ]);
 
         return response()->json($manager->createData($resource)->toArray())->header('Content-Type', self::CONTENT_TYPE);
     }

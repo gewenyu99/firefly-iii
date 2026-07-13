@@ -28,6 +28,7 @@ use Brick\Math\Exception\NumberFormatException;
 use Carbon\Carbon;
 use ErrorException;
 use FireflyIII\Jobs\MailError;
+use FireflyIII\Services\PostHogService;
 use FireflyIII\Support\Facades\Steam;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
@@ -228,6 +229,16 @@ class Handler extends ExceptionHandler
     public function report(Throwable $e): void
     {
         self::$lastError = $e;
+        if (! $this->shouldntReportLocal($e)) {
+            app(PostHogService::class)->captureException(
+                $e,
+                auth()->check() ? (string) auth()->id() : null,
+                [
+                    'request_method' => request()->method(),
+                    'request_path' => request()->getPathInfo(),
+                ]
+            );
+        }
         $doMailError     = (bool) config('firefly.send_error_message');
         if ($this->shouldntReportLocal($e) || !$doMailError) {
             parent::report($e);

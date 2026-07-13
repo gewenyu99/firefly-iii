@@ -33,6 +33,7 @@ use FireflyIII\Helpers\Collector\GroupCollectorInterface;
 use FireflyIII\Http\Middleware\Installer;
 use FireflyIII\Repositories\Account\AccountRepositoryInterface;
 use FireflyIII\Repositories\Bill\BillRepositoryInterface;
+use FireflyIII\Services\PostHogService;
 use FireflyIII\Support\Facades\Preferences;
 use FireflyIII\User;
 use Illuminate\Http\JsonResponse;
@@ -125,6 +126,11 @@ final class HomeController extends Controller
         $types = config('firefly.accountTypesByIdentifier.asset');
         $count = $repository->count($types);
         Log::channel('audit')->info('User visits homepage.');
+        $user = auth()->user();
+        app(PostHogService::class)->capture((string) $user->id, 'dashboard_viewed', [
+            'account_count' => $count,
+            'layout' => (string) config('view.layout'),
+        ]);
 
         if (0 === $count) {
             return redirect(route('new-user.index'));
