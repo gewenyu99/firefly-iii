@@ -65,4 +65,8 @@ return [
         'token'      => 'fake_token',
         'user_token' => 'fake_token',
     ],
+    'posthog'   => [
+        'api_key' => env('POSTHOG_API_KEY'),
+        'host'    => env('POSTHOG_HOST'),
+    ],
 ];
