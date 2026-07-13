@@ -28,6 +28,7 @@ use FireflyIII\Http\Requests\NewUserFormRequest;
 use FireflyIII\Models\TransactionCurrency;
 use FireflyIII\Repositories\Account\AccountRepositoryInterface;
 use FireflyIII\Repositories\Currency\CurrencyRepositoryInterface;
+use FireflyIII\Services\PostHogService;
 use FireflyIII\Support\Facades\Preferences;
 use FireflyIII\Support\Http\Controllers\CreateStuff;
 use Illuminate\Contracts\View\Factory;
@@ -131,6 +132,17 @@ final class NewUserController extends Controller
 
         session()->flash('success', (string) trans('firefly.stored_new_accounts_new_user'));
         Preferences::mark();
+
+        // PostHog: track onboarding completion
+        $user = auth()->user();
+        if (null !== $user) {
+            /** @var PostHogService $posthog */
+            $posthog = app(PostHogService::class);
+            $posthog->capture((string) $user->id, 'onboarding_completed', [
+                'currency_code' => $currency?->code,
+                'language'      => $language,
+            ]);
+        }
 
         return redirect(route('index'));
     }

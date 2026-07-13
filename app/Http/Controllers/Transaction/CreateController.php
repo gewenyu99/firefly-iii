@@ -29,6 +29,7 @@ use FireflyIII\Models\TransactionGroup;
 use FireflyIII\Repositories\Account\AccountRepositoryInterface;
 use FireflyIII\Repositories\TransactionGroup\TransactionGroupRepositoryInterface;
 use FireflyIII\Services\Internal\Update\GroupCloneService;
+use FireflyIII\Services\PostHogService;
 use FireflyIII\Support\Facades\AppConfiguration;
 use FireflyIII\Support\Facades\Preferences;
 use Illuminate\Contracts\View\Factory;
@@ -80,6 +81,16 @@ final class CreateController extends Controller
                 $link     = route('transactions.show', [$newGroup->id]);
                 session()->flash('success', trans('firefly.stored_journal', ['description' => $title]));
                 session()->flash('success_url', $link);
+
+                // PostHog: track transaction clone
+                $user = auth()->user();
+                if (null !== $user) {
+                    /** @var PostHogService $posthog */
+                    $posthog = app(PostHogService::class);
+                    $posthog->capture((string) $user->id, 'transaction_cloned', [
+                        'original_group_id' => $groupId,
+                    ]);
+                }
 
                 if ('edit' === $request->get('redirect')) {
                     return response()->json(['redirect' => route('transactions.edit', [$newGroup->id])]);

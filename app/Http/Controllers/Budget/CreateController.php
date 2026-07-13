@@ -30,6 +30,7 @@ use FireflyIII\Helpers\Attachments\AttachmentHelperInterface;
 use FireflyIII\Http\Controllers\Controller;
 use FireflyIII\Http\Requests\BudgetFormStoreRequest;
 use FireflyIII\Repositories\Budget\BudgetRepositoryInterface;
+use FireflyIII\Services\PostHogService;
 use FireflyIII\Support\Facades\Preferences;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
@@ -118,6 +119,17 @@ final class CreateController extends Controller
         Preferences::mark();
 
         Log::channel('audit')->info('Stored new budget.', $data);
+
+        // PostHog: track budget creation
+        $user = auth()->user();
+        if (null !== $user) {
+            /** @var PostHogService $posthog */
+            $posthog = app(PostHogService::class);
+            $posthog->capture((string) $user->id, 'budget_created', [
+                'auto_budget_type' => $data['auto_budget_type'] ?? 0,
+                'auto_budget_period' => $data['auto_budget_period'] ?? null,
+            ]);
+        }
 
         // store attachment(s):
         /** @var null|array $files */

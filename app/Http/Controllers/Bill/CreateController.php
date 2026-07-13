@@ -29,6 +29,7 @@ use FireflyIII\Helpers\Attachments\AttachmentHelperInterface;
 use FireflyIII\Http\Controllers\Controller;
 use FireflyIII\Http\Requests\BillStoreRequest;
 use FireflyIII\Repositories\Bill\BillRepositoryInterface;
+use FireflyIII\Services\PostHogService;
 use FireflyIII\Support\Facades\Preferences;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
@@ -105,6 +106,16 @@ final class CreateController extends Controller
         Log::channel('audit')->info('Stored new bill.', $billData);
         $request->session()->flash('success', (string) trans('firefly.stored_new_bill', ['name' => $bill->name]));
         Preferences::mark();
+
+        // PostHog: track bill creation
+        $user = auth()->user();
+        if (null !== $user) {
+            /** @var PostHogService $posthog */
+            $posthog = app(PostHogService::class);
+            $posthog->capture((string) $user->id, 'bill_created', [
+                'repeat_freq' => $billData['repeat_freq'] ?? null,
+            ]);
+        }
 
         /** @var null|array $files */
         $files              = $request->hasFile('attachments') ? $request->file('attachments') : null;

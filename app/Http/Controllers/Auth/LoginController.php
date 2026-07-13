@@ -31,6 +31,7 @@ use FireflyIII\Exceptions\LockedOutException;
 use FireflyIII\Http\Controllers\Controller;
 use FireflyIII\Providers\RouteServiceProvider;
 use FireflyIII\Repositories\User\UserRepositoryInterface;
+use FireflyIII\Services\PostHogService;
 use FireflyIII\Support\Facades\AppConfiguration;
 use FireflyIII\Support\Facades\Steam;
 use FireflyIII\User;
@@ -129,6 +130,15 @@ final class LoginController extends Controller
             // restores the event.
             event(new UserSuccessfullyLoggedIn($this->guard()->user()));
 
+            // PostHog: identify and track login
+            $loggedInUser = $this->guard()->user();
+            /** @var PostHogService $posthog */
+            $posthog = app(PostHogService::class);
+            $posthog->identify((string) $loggedInUser->id, ['email' => $loggedInUser->email]);
+            $posthog->capture((string) $loggedInUser->id, 'user_logged_in', [
+                'login_method' => 'password',
+            ]);
+
             return $this->sendLoginResponse($request);
         }
         Log::warning('Login attempt failed.');
@@ -167,6 +177,14 @@ final class LoginController extends Controller
         }
         if ('remote_user_guard' === $authGuard) {
             session()->flash('error', trans('firefly.cant_logout_guard'));
+        }
+
+        // PostHog: track logout before session is cleared
+        $currentUser = $this->guard()->user();
+        if (null !== $currentUser) {
+            /** @var PostHogService $posthog */
+            $posthog = app(PostHogService::class);
+            $posthog->capture((string) $currentUser->id, 'user_logged_out');
         }
 
         // also logout current 2FA tokens.

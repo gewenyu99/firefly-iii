@@ -29,6 +29,7 @@ use FireflyIII\Helpers\Attachments\AttachmentHelperInterface;
 use FireflyIII\Http\Controllers\Controller;
 use FireflyIII\Http\Requests\PiggyBankStoreRequest;
 use FireflyIII\Repositories\PiggyBank\PiggyBankRepositoryInterface;
+use FireflyIII\Services\PostHogService;
 use FireflyIII\Support\Facades\Preferences;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
@@ -105,6 +106,16 @@ final class CreateController extends Controller
         session()->flash('success', (string) trans('firefly.stored_piggy_bank', ['name' => $piggyBank->name]));
         session()->flash('success_url', route('piggy-banks.show', [$piggyBank->id]));
         Preferences::mark();
+
+        // PostHog: track piggy bank creation
+        $user = auth()->user();
+        if (null !== $user) {
+            /** @var PostHogService $posthog */
+            $posthog = app(PostHogService::class);
+            $posthog->capture((string) $user->id, 'piggy_bank_created', [
+                'target_amount' => $data['target_amount'] ?? null,
+            ]);
+        }
 
         // store attachment(s):
         /** @var null|array $files */
