@@ -29,6 +29,7 @@ use FireflyIII\Models\TransactionCurrency;
 use FireflyIII\Repositories\Account\AccountRepositoryInterface;
 use FireflyIII\Repositories\Currency\CurrencyRepositoryInterface;
 use FireflyIII\Support\Facades\Preferences;
+use FireflyIII\Services\PostHogService;
 use FireflyIII\Support\Http\Controllers\CreateStuff;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
@@ -131,6 +132,7 @@ final class NewUserController extends Controller
 
         session()->flash('success', (string) trans('firefly.stored_new_accounts_new_user'));
         Preferences::mark();
+        app(PostHogService::class)->capture((string) auth()->id(), 'initial_setup_completed');
 
         return redirect(route('index'));
     }
