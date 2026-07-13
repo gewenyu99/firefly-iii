@@ -33,6 +33,7 @@ use FireflyIII\Helpers\Collector\GroupCollectorInterface;
 use FireflyIII\Http\Middleware\Installer;
 use FireflyIII\Repositories\Account\AccountRepositoryInterface;
 use FireflyIII\Repositories\Bill\BillRepositoryInterface;
+use FireflyIII\Services\PostHogService;
 use FireflyIII\Support\Facades\Preferences;
 use FireflyIII\User;
 use Illuminate\Http\JsonResponse;
@@ -180,6 +181,12 @@ final class HomeController extends Controller
         $user           = auth()->user();
         event(new SystemRequestedVersionCheck($user));
 
+        app(PostHogService::class)->capture($user->getPostHogDistinctId(), 'dashboard_viewed', [
+            'layout' => 'v1',
+            'frontpage_account_count' => count($frontpageArray),
+            'bill_count' => $billCount,
+        ]);
+
         return view('index', [
             'count'        => $count,
             'subTitle'     => $subTitle,
@@ -203,6 +210,10 @@ final class HomeController extends Controller
         /** @var User $user */
         $user      = auth()->user();
         event(new SystemRequestedVersionCheck($user));
+
+        app(PostHogService::class)->capture($user->getPostHogDistinctId(), 'dashboard_viewed', [
+            'layout' => 'v2',
+        ]);
 
         return view('index', ['subTitle' => $subTitle, 'start' => $start, 'end' => $end, 'pageTitle' => $pageTitle]);
     }

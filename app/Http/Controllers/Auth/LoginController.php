@@ -32,6 +32,7 @@ use FireflyIII\Http\Controllers\Controller;
 use FireflyIII\Providers\RouteServiceProvider;
 use FireflyIII\Repositories\User\UserRepositoryInterface;
 use FireflyIII\Support\Facades\AppConfiguration;
+use FireflyIII\Services\PostHogService;
 use FireflyIII\Support\Facades\Steam;
 use FireflyIII\User;
 use Illuminate\Contracts\View\Factory;
@@ -128,6 +129,15 @@ final class LoginController extends Controller
             // send a custom login event because laravel will also fire a login event if a "remember me"-cookie
             // restores the event.
             event(new UserSuccessfullyLoggedIn($this->guard()->user()));
+
+            /** @var User $user */
+            $user = $this->guard()->user();
+            /** @var PostHogService $posthog */
+            $posthog = app(PostHogService::class);
+            $posthog->identify($user->getPostHogDistinctId(), $user->getPostHogProperties());
+            $posthog->capture($user->getPostHogDistinctId(), 'user_logged_in', [
+                'login_method' => 'password',
+            ]);
 
             return $this->sendLoginResponse($request);
         }

@@ -24,6 +24,7 @@ declare(strict_types=1);
 use FireflyIII\Exceptions\Handler;
 use FireflyIII\Http\Middleware\AcceptHeaders;
 use FireflyIII\Http\Middleware\Authenticate;
+use FireflyIII\Services\PostHogService;
 use FireflyIII\Http\Middleware\Binder;
 use FireflyIII\Http\Middleware\EncryptCookies;
 use FireflyIII\Http\Middleware\Installer;
@@ -165,7 +166,19 @@ $app = Application::configure(basePath: dirname(__DIR__))
                                              __DIR__ . '/../app/Listeners',
                                          ])
                   ->withExceptions(function (Exceptions $exceptions): void {
-                      //
+                      $exceptions->report(function (\Throwable $e): void {
+                          if (!app()->bound(PostHogService::class)) {
+                              return;
+                          }
+
+                          $user = auth()->user();
+                          $distinctId = $user instanceof \FireflyIII\User ? $user->getPostHogDistinctId() : null;
+
+                          app(PostHogService::class)->captureException($e, $distinctId, [
+                              '$request_method' => request()->method(),
+                              '$request_path' => request()->path(),
+                          ]);
+                      });
                   })->create();
 
 

@@ -30,6 +30,7 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Passport\Passport;
 use Override;
+use PostHog\PostHog;
 
 use function Safe\preg_match;
 
@@ -45,6 +46,15 @@ class AppServiceProvider extends ServiceProvider
     {
         // do not check permissions for key files.
         Passport::$validateKeyPermissions = false;
+
+        if (config('services.posthog.api_key') && !config('services.posthog.disabled')) {
+            PostHog::init(
+                config('services.posthog.api_key'),
+                [
+                    'host' => config('services.posthog.host'),
+                ]
+            );
+        }
 
         Schema::defaultStringLength(191);
         Response::macro('api', function (array $value) {

@@ -33,6 +33,7 @@ use FireflyIII\Http\Requests\EmailFormRequest;
 use FireflyIII\Http\Requests\ProfileFormRequest;
 use FireflyIII\Models\Preference;
 use FireflyIII\Repositories\User\UserRepositoryInterface;
+use FireflyIII\Services\PostHogService;
 use FireflyIII\Support\Facades\Preferences;
 use FireflyIII\Support\Http\Controllers\CreateStuff;
 use FireflyIII\User;
@@ -329,6 +330,11 @@ final class ProfileController extends Controller
         /** @var User $user */
         $user = auth()->user();
         Log::info(sprintf('User #%d has opted to delete their account', auth()->user()->id));
+
+        app(PostHogService::class)->capture($user->getPostHogDistinctId(), 'account_deleted', [
+            'user_group_id' => $user->user_group_id,
+        ]);
+
         // make repository delete user:
         auth()->logout();
         session()->flush();

@@ -29,6 +29,7 @@ use FireflyIII\Http\Controllers\Controller;
 use FireflyIII\Models\Account;
 use FireflyIII\Models\PiggyBank;
 use FireflyIII\Repositories\PiggyBank\PiggyBankRepositoryInterface;
+use FireflyIII\Services\PostHogService;
 use FireflyIII\Support\Facades\Amount;
 use FireflyIII\Support\Facades\Preferences;
 use Illuminate\Contracts\View\Factory;
@@ -166,6 +167,16 @@ final class AmountController extends Controller
             $piggyBank->refresh();
         }
         if (0 !== bccomp($total, '0')) {
+            $user = auth()->user();
+            if ($user instanceof \FireflyIII\User) {
+                app(PostHogService::class)->capture($user->getPostHogDistinctId(), 'piggy_bank_amount_added', [
+                    'piggy_bank_id' => $piggyBank->id,
+                    'piggy_bank_name' => $piggyBank->name,
+                    'amount' => $total,
+                    'currency_code' => $piggyBank->transactionCurrency?->code,
+                ]);
+            }
+
             session()->flash(
                 'success',
                 (string) trans('firefly.added_amount_to_piggy', [
@@ -215,6 +226,16 @@ final class AmountController extends Controller
             }
         }
         if (0 !== bccomp($total, '0')) {
+            $user = auth()->user();
+            if ($user instanceof \FireflyIII\User) {
+                app(PostHogService::class)->capture($user->getPostHogDistinctId(), 'piggy_bank_amount_removed', [
+                    'piggy_bank_id' => $piggyBank->id,
+                    'piggy_bank_name' => $piggyBank->name,
+                    'amount' => $total,
+                    'currency_code' => $piggyBank->transactionCurrency?->code,
+                ]);
+            }
+
             session()->flash(
                 'success',
                 (string) trans('firefly.removed_amount_from_piggy', [

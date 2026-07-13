@@ -30,6 +30,7 @@ use FireflyIII\Http\Controllers\Controller;
 use FireflyIII\Http\Middleware\IsDemoUser;
 use FireflyIII\Models\TransactionJournal;
 use FireflyIII\Repositories\Journal\JournalRepositoryInterface;
+use FireflyIII\Services\PostHogService;
 use FireflyIII\Support\Export\ExportDataGenerator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
@@ -90,6 +91,15 @@ final class IndexController extends Controller
         }
         $generator->setStart($firstDate);
         $result    = $generator->export();
+
+        $user = auth()->user();
+        if ($user instanceof \FireflyIII\User) {
+            app(PostHogService::class)->capture($user->getPostHogDistinctId(), 'data_exported', [
+                'export_type' => 'transactions_csv',
+                'start_date' => $firstDate->format('Y-m-d'),
+                'row_count_estimate' => substr_count((string) $result['transactions'], PHP_EOL),
+            ]);
+        }
 
         $name      = sprintf('%s_transaction_export.csv', Carbon::now()->format('Y_m_d'));
         $quoted    = sprintf('"%s"', addcslashes($name, '"\\'));

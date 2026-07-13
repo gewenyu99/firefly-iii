@@ -88,6 +88,21 @@ class User extends Authenticatable implements OAuthenticatable
     protected $hidden   = ['password', 'remember_token'];
     protected $table    = 'users';
 
+    public function getPostHogDistinctId(): string
+    {
+        return sprintf('user-%d', $this->id);
+    }
+
+    public function getPostHogProperties(): array
+    {
+        return [
+            'email' => $this->email,
+            'user_role' => $this->hasRole('admin') ? 'admin' : 'user',
+            'user_group_id' => $this->user_group_id,
+            'created_at' => $this->created_at?->toIso8601String(),
+        ];
+    }
+
     /**
      * @throws NotFoundHttpException
      */
