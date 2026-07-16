@@ -31,6 +31,7 @@ use FireflyIII\Exceptions\LockedOutException;
 use FireflyIII\Http\Controllers\Controller;
 use FireflyIII\Providers\RouteServiceProvider;
 use FireflyIII\Repositories\User\UserRepositoryInterface;
+use FireflyIII\Services\PostHogService;
 use FireflyIII\Support\Facades\AppConfiguration;
 use FireflyIII\Support\Facades\Steam;
 use FireflyIII\User;
@@ -127,7 +128,16 @@ final class LoginController extends Controller
 
             // send a custom login event because laravel will also fire a login event if a "remember me"-cookie
             // restores the event.
-            event(new UserSuccessfullyLoggedIn($this->guard()->user()));
+            /** @var User $user */
+            $user = $this->guard()->user();
+            $posthog = app(PostHogService::class);
+            $posthog->identify((string) $user->id, [
+                'email' => $user->email,
+            ]);
+            $posthog->capture((string) $user->id, 'user_logged_in', [
+                'authentication_method' => 'password',
+            ]);
+            event(new UserSuccessfullyLoggedIn($user));
 
             return $this->sendLoginResponse($request);
         }
@@ -170,6 +180,11 @@ final class LoginController extends Controller
         }
 
         // also logout current 2FA tokens.
+        /** @var User|null $user */
+        $user       = $this->guard()->user();
+        if ($user instanceof User) {
+            app(PostHogService::class)->capture((string) $user->id, 'user_logged_out');
+        }
         $cookieName = config('google2fa.cookie_name', 'firefly_iii_mfa_token');
         Cookie::forget($cookieName);
 

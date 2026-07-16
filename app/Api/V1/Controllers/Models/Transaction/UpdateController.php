@@ -33,6 +33,7 @@ use FireflyIII\Events\Model\Webhook\WebhookMessagesRequestSending;
 use FireflyIII\Helpers\Collector\GroupCollectorInterface;
 use FireflyIII\Models\TransactionGroup;
 use FireflyIII\Repositories\TransactionGroup\TransactionGroupRepositoryInterface;
+use FireflyIII\Services\PostHogService;
 use FireflyIII\Support\Facades\Preferences;
 use FireflyIII\Support\JsonApi\Enrichments\TransactionGroupEnrichment;
 use FireflyIII\Transformers\TransactionGroupTransformer;
@@ -85,6 +86,9 @@ final class UpdateController extends Controller
         $manager                  = $this->getManager();
 
         Preferences::mark();
+        /** @var User $admin */
+        $admin                    = auth()->user();
+        app(PostHogService::class)->capture((string) $admin->id, 'transaction_updated');
         $applyRules               = $data['apply_rules'] ?? true;
         $fireWebhooks             = $data['fire_webhooks'] ?? true;
         $runRecalculations        = $oldHash !== $newHash;
@@ -96,9 +100,6 @@ final class UpdateController extends Controller
         $flags->batchSubmission   = $data['batch_submission'] ?? false;
         event(new UpdatedSingleTransactionGroup($flags, $objects));
         event(new WebhookMessagesRequestSending());
-
-        /** @var User $admin */
-        $admin                    = auth()->user();
 
         // use new group collector:
         /** @var GroupCollectorInterface $collector */

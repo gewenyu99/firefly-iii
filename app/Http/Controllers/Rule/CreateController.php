@@ -32,6 +32,7 @@ use FireflyIII\Models\Rule;
 use FireflyIII\Models\RuleGroup;
 use FireflyIII\Models\TransactionJournal;
 use FireflyIII\Repositories\Rule\RuleRepositoryInterface;
+use FireflyIII\Services\PostHogService;
 use FireflyIII\Support\Facades\Preferences;
 use FireflyIII\Support\Http\Controllers\ModelInformation;
 use FireflyIII\Support\Http\Controllers\RuleManagement;
@@ -273,6 +274,9 @@ final class CreateController extends Controller
     {
         $data     = $request->getRuleData();
         $rule     = $this->ruleRepos->store($data);
+        app(PostHogService::class)->capture((string) auth()->id(), 'rule_created', [
+            'runs_after_form' => $data['run_after_form'],
+        ]);
         session()->flash('success_url', route('rules.select-transactions', [$rule->id]));
         session()->flash('success', (string) trans('firefly.stored_new_rule', ['title' => $rule->title]));
         Preferences::mark();

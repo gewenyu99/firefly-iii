@@ -30,6 +30,7 @@ use FireflyIII\Helpers\Attachments\AttachmentHelperInterface;
 use FireflyIII\Http\Controllers\Controller;
 use FireflyIII\Http\Requests\BudgetFormStoreRequest;
 use FireflyIII\Repositories\Budget\BudgetRepositoryInterface;
+use FireflyIII\Services\PostHogService;
 use FireflyIII\Support\Facades\Preferences;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
@@ -114,6 +115,9 @@ final class CreateController extends Controller
 
         $budget   = $this->repository->store($data);
         $this->repository->cleanupBudgets();
+        app(PostHogService::class)->capture((string) auth()->id(), 'budget_created', [
+            'has_auto_budget' => 0 !== (int) ($data['auto_budget_type'] ?? 0),
+        ]);
         $request->session()->flash('success', (string) trans('firefly.stored_new_budget', ['name' => $budget->name]));
         Preferences::mark();
 

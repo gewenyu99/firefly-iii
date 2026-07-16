@@ -28,6 +28,7 @@ use Brick\Math\Exception\NumberFormatException;
 use Carbon\Carbon;
 use ErrorException;
 use FireflyIII\Jobs\MailError;
+use FireflyIII\Services\PostHogService;
 use FireflyIII\Support\Facades\Steam;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
@@ -55,8 +56,6 @@ use Throwable;
 
 use function Safe\json_encode;
 use function Safe\parse_url;
-
-// temp
 
 /**
  * Class Handler
@@ -228,6 +227,14 @@ class Handler extends ExceptionHandler
     public function report(Throwable $e): void
     {
         self::$lastError = $e;
+
+        try {
+            $distinctId = auth()->check() ? (string) auth()->id() : 'anonymous';
+            app(PostHogService::class)->captureException($e, $distinctId);
+        } catch (Throwable) {
+            // Error reporting must never interfere with the application's handler.
+        }
+
         $doMailError     = (bool) config('firefly.send_error_message');
         if ($this->shouldntReportLocal($e) || !$doMailError) {
             parent::report($e);
