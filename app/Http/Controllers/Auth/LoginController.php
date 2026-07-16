@@ -31,6 +31,7 @@ use FireflyIII\Exceptions\LockedOutException;
 use FireflyIII\Http\Controllers\Controller;
 use FireflyIII\Providers\RouteServiceProvider;
 use FireflyIII\Repositories\User\UserRepositoryInterface;
+use FireflyIII\Services\PostHogService;
 use FireflyIII\Support\Facades\AppConfiguration;
 use FireflyIII\Support\Facades\Steam;
 use FireflyIII\User;
@@ -169,6 +170,13 @@ final class LoginController extends Controller
             session()->flash('error', trans('firefly.cant_logout_guard'));
         }
 
+        // PostHog: Track logout
+        $currentUser = $this->guard()->user();
+        if (null !== $currentUser) {
+            $posthog = app(PostHogService::class);
+            $posthog->capture((string) $currentUser->id, 'user_logged_out');
+        }
+
         // also logout current 2FA tokens.
         $cookieName = config('google2fa.cookie_name', 'firefly_iii_mfa_token');
         Cookie::forget($cookieName);
@@ -277,7 +285,18 @@ final class LoginController extends Controller
         if (null !== $response) {
             return $response;
         }
-        $path     = Steam::getSafeUrl(session()->pull('url.intended', route('index')), route('index'));
+
+        // PostHog: Identify and track login
+        $user    = $this->guard()->user();
+        if (null !== $user) {
+            $posthog = app(PostHogService::class);
+            $posthog->identify((string) $user->id, ['email' => $user->email]);
+            $posthog->capture((string) $user->id, 'user_logged_in', [
+                'login_method' => 'password',
+            ]);
+        }
+
+        $path    = Steam::getSafeUrl(session()->pull('url.intended', route('index')), route('index'));
         Log::debug(sprintf('SafeURL is %s', $path));
 
         return $request->wantsJson() ? new JsonResponse([], 204) : redirect()->to($path);
