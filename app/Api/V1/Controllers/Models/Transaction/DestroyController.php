@@ -29,6 +29,7 @@ use FireflyIII\Models\TransactionGroup;
 use FireflyIII\Models\TransactionJournal;
 use FireflyIII\Repositories\Journal\JournalRepositoryInterface;
 use FireflyIII\Repositories\TransactionGroup\TransactionGroupRepository;
+use FireflyIII\Services\PostHogService;
 use FireflyIII\Support\Facades\Preferences;
 use FireflyIII\User;
 use Illuminate\Http\JsonResponse;
@@ -72,6 +73,7 @@ final class DestroyController extends Controller
     {
         Log::debug(sprintf('Now in %s', __METHOD__));
         $this->groupRepository->destroy($transactionGroup);
+        app(PostHogService::class)->capture((string) auth()->id(), 'api_transaction_deleted');
         Preferences::mark();
 
         return response()->json([], 204);

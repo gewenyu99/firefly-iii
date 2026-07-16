@@ -33,6 +33,7 @@ use FireflyIII\Events\Model\Webhook\WebhookMessagesRequestSending;
 use FireflyIII\Helpers\Collector\GroupCollectorInterface;
 use FireflyIII\Models\TransactionGroup;
 use FireflyIII\Repositories\TransactionGroup\TransactionGroupRepositoryInterface;
+use FireflyIII\Services\PostHogService;
 use FireflyIII\Support\Facades\Preferences;
 use FireflyIII\Support\JsonApi\Enrichments\TransactionGroupEnrichment;
 use FireflyIII\Transformers\TransactionGroupTransformer;
@@ -80,6 +81,7 @@ final class UpdateController extends Controller
         $oldHash                  = $this->groupRepository->getCompareHash($transactionGroup);
         $objects                  = TransactionGroupEventObjects::collectFromTransactionGroup($transactionGroup);
         $transactionGroup         = $this->groupRepository->update($transactionGroup, $data);
+        app(PostHogService::class)->capture((string) auth()->id(), 'api_transaction_updated');
         $objects->appendFromTransactionGroup($transactionGroup);
         $newHash                  = $this->groupRepository->getCompareHash($transactionGroup);
         $manager                  = $this->getManager();

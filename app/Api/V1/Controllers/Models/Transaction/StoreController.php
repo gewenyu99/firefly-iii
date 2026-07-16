@@ -32,6 +32,7 @@ use FireflyIII\Exceptions\FireflyException;
 use FireflyIII\Helpers\Collector\GroupCollectorInterface;
 use FireflyIII\Repositories\TransactionGroup\TransactionGroupRepositoryInterface;
 use FireflyIII\Rules\IsDuplicateTransaction;
+use FireflyIII\Services\PostHogService;
 use FireflyIII\Support\Http\Api\TransactionFilter;
 use FireflyIII\Support\JsonApi\Enrichments\TransactionGroupEnrichment;
 use FireflyIII\Transformers\TransactionGroupTransformer;
@@ -113,6 +114,7 @@ final class StoreController extends Controller
 
         /** @var User $admin */
         $admin              = auth()->user();
+        app(PostHogService::class)->capture((string) $admin->getAuthIdentifier(), 'api_transaction_created');
 
         // use new group collector:
         /** @var GroupCollectorInterface $collector */

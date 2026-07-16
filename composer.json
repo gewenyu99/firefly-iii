@@ -99,6 +99,7 @@
         "pragmarx/google2fa": "^9",
         "predis/predis": "^3",
         "psr/log": "<4",
+        "posthog/posthog-php": "^4.0",
         "ramsey/uuid": "^4.7",
         "rcrowe/twigbridge": "^0.14",
         "spatie/laravel-html": "^3.13",

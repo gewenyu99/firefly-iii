@@ -25,6 +25,7 @@ declare(strict_types=1);
 namespace FireflyIII\Support\Authentication;
 
 use FireflyIII\Exceptions\FireflyException;
+use FireflyIII\Services\PostHogService;
 use FireflyIII\Support\Facades\Preferences;
 use FireflyIII\User;
 use Illuminate\Contracts\Auth\Authenticatable;
@@ -107,6 +108,9 @@ class RemoteUserGuard implements Guard
 
         Log::debug(sprintf('Result of getting user from provider: %s', $retrievedUser->email));
         $this->user    = $retrievedUser;
+        app(PostHogService::class)->identify((string) $retrievedUser->getAuthIdentifier(), [
+            'email' => $retrievedUser->email,
+        ]);
     }
 
     public function check(): bool
