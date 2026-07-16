@@ -31,6 +31,7 @@ use FireflyIII\Http\Requests\SelectTransactionsRequest;
 use FireflyIII\Models\RuleGroup;
 use FireflyIII\Repositories\Account\AccountRepositoryInterface;
 use FireflyIII\Repositories\RuleGroup\RuleGroupRepositoryInterface;
+use FireflyIII\Services\PostHogService;
 use FireflyIII\TransactionRules\Engine\RuleEngineInterface;
 use FireflyIII\User;
 use Illuminate\Contracts\View\Factory;
@@ -69,7 +70,7 @@ final class ExecutionController extends Controller
      *
      * @throws Exception
      */
-    public function execute(SelectTransactionsRequest $request, RuleGroup $ruleGroup): RedirectResponse
+    public function execute(SelectTransactionsRequest $request, RuleGroup $ruleGroup, PostHogService $posthog): RedirectResponse
     {
         Log::debug(sprintf('You have selected rule group #%d', $ruleGroup->id));
 
@@ -100,6 +101,11 @@ final class ExecutionController extends Controller
         $newRuleEngine->setRules($rules);
         $newRuleEngine->fire();
         $resultCount   = $newRuleEngine->getResults();
+
+        $posthog->capture((string) $user->id, 'rule_group_applied', [
+            'rule_count'        => $rules->count(),
+            'transaction_count' => $resultCount,
+        ]);
 
         // Tell the user that the job is queued
         session()->flash('success', trans_choice('firefly.applied_rule_group_selection', $resultCount, ['title' => $ruleGroup->title]));

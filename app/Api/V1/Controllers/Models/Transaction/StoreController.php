@@ -32,6 +32,7 @@ use FireflyIII\Exceptions\FireflyException;
 use FireflyIII\Helpers\Collector\GroupCollectorInterface;
 use FireflyIII\Repositories\TransactionGroup\TransactionGroupRepositoryInterface;
 use FireflyIII\Rules\IsDuplicateTransaction;
+use FireflyIII\Services\PostHogService;
 use FireflyIII\Support\Http\Api\TransactionFilter;
 use FireflyIII\Support\JsonApi\Enrichments\TransactionGroupEnrichment;
 use FireflyIII\Transformers\TransactionGroupTransformer;
@@ -82,7 +83,7 @@ final class StoreController extends Controller
      *
      * @throws FireflyException|GoneHttpException|ValidationException
      */
-    public function store(StoreRequest $request): JsonResponse
+    public function store(StoreRequest $request, PostHogService $posthog): JsonResponse
     {
         Log::debug('Now in API StoreController::store()');
         $data               = $request->getAll();
@@ -108,6 +109,11 @@ final class StoreController extends Controller
 
             throw new ValidationException($validator);
         }
+
+        $posthog->capture((string) auth()->id(), 'transaction_created', [
+            'transaction_count' => count($data['transactions']),
+            'source'            => 'api',
+        ]);
 
         $manager            = $this->getManager();
 

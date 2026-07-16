@@ -28,6 +28,7 @@ use FireflyIII\Exceptions\FireflyException;
 use FireflyIII\Http\Controllers\Controller;
 use FireflyIII\Notifications\Notifiables\OwnerNotifiable;
 use FireflyIII\Repositories\User\UserRepositoryInterface;
+use FireflyIII\Services\PostHogService;
 use FireflyIII\Support\Facades\AppConfiguration;
 use FireflyIII\Support\Http\Controllers\CreateStuff;
 use FireflyIII\User;
@@ -72,7 +73,7 @@ final class RegisterController extends Controller
         }
     }
 
-    public function register(Request $request): RedirectResponse
+    public function register(Request $request, PostHogService $posthog): RedirectResponse
     {
         $allowRegistration = $this->allowedToRegister();
         $inviteCode        = (string) $request->get('invite_code');
@@ -90,6 +91,14 @@ final class RegisterController extends Controller
         event(new NewUserRegistered($owner, $user));
 
         $this->guard()->login($user);
+
+        $posthog->identify((string) $user->id, [
+            'email'         => $user->email,
+            'user_group_id' => $user->user_group_id,
+        ]);
+        $posthog->capture((string) $user->id, 'user_registered', [
+            'registration_method' => 'web_form',
+        ]);
 
         session()->flash('success', (string) trans('firefly.registered'));
 
