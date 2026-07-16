@@ -29,6 +29,7 @@ use FireflyIII\Http\Controllers\Controller;
 use FireflyIII\Models\Account;
 use FireflyIII\Models\PiggyBank;
 use FireflyIII\Repositories\PiggyBank\PiggyBankRepositoryInterface;
+use FireflyIII\Services\PostHogService;
 use FireflyIII\Support\Facades\Amount;
 use FireflyIII\Support\Facades\Preferences;
 use Illuminate\Contracts\View\Factory;
@@ -175,6 +176,13 @@ final class AmountController extends Controller
             );
             Preferences::mark();
 
+            // PostHog: Track money added to piggy bank
+            $posthog = app(PostHogService::class);
+            $posthog->capture(auth()->user()->email, 'piggy_bank_money_added', [
+                'piggy_bank_name' => $piggyBank->name,
+                'amount'          => $total,
+            ]);
+
             return redirect(route('piggy-banks.index'));
         }
         Log::error(sprintf('Cannot add %s because canAddAmount returned false.', $total));
@@ -223,6 +231,13 @@ final class AmountController extends Controller
                 ])
             );
             Preferences::mark();
+
+            // PostHog: Track money removed from piggy bank
+            $posthog = app(PostHogService::class);
+            $posthog->capture(auth()->user()->email, 'piggy_bank_money_removed', [
+                'piggy_bank_name' => $piggyBank->name,
+                'amount'          => $total,
+            ]);
 
             return redirect(route('piggy-banks.index'));
         }

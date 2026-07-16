@@ -96,6 +96,7 @@
         "league/fractal": "0.*",
         "mailersend/laravel-driver": "^3.0",
         "nunomaduro/collision": "^8",
+        "posthog/posthog-php": "*",
         "pragmarx/google2fa": "^9",
         "predis/predis": "^3",
         "psr/log": "<4",

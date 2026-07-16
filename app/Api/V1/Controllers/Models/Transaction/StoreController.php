@@ -32,6 +32,7 @@ use FireflyIII\Exceptions\FireflyException;
 use FireflyIII\Helpers\Collector\GroupCollectorInterface;
 use FireflyIII\Repositories\TransactionGroup\TransactionGroupRepositoryInterface;
 use FireflyIII\Rules\IsDuplicateTransaction;
+use FireflyIII\Services\PostHogService;
 use FireflyIII\Support\Http\Api\TransactionFilter;
 use FireflyIII\Support\JsonApi\Enrichments\TransactionGroupEnrichment;
 use FireflyIII\Transformers\TransactionGroupTransformer;
@@ -140,6 +141,15 @@ final class StoreController extends Controller
         $transformer        = app(TransactionGroupTransformer::class);
         $transformer->setParameters($this->parameters);
         $resource           = new Item($selectedGroup, $transformer, 'transactions');
+
+        // PostHog: Track transaction creation
+        $posthog = app(PostHogService::class);
+        $firstJournal = $transactionGroup->transactionJournals->first();
+        $posthog->capture($admin->email, 'transaction_created', [
+            'transaction_type' => $firstJournal?->transactionType?->type,
+            'currency_code'    => $firstJournal?->transactionCurrency?->code,
+            'journal_count'    => $transactionGroup->transactionJournals->count(),
+        ]);
 
         return response()->json($manager->createData($resource)->toArray())->header('Content-Type', self::CONTENT_TYPE);
     }
