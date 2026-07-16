@@ -30,6 +30,7 @@ use FireflyIII\Http\Controllers\Controller;
 use FireflyIII\Http\Middleware\IsDemoUser;
 use FireflyIII\Models\TransactionJournal;
 use FireflyIII\Repositories\Journal\JournalRepositoryInterface;
+use FireflyIII\Services\PostHogService;
 use FireflyIII\Support\Export\ExportDataGenerator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
@@ -65,7 +66,7 @@ final class IndexController extends Controller
     /**
      * @throws FireflyException
      */
-    public function export(): LaravelResponse|RedirectResponse
+    public function export(PostHogService $posthog): LaravelResponse|RedirectResponse
     {
         if (auth()->user()->hasRole('demo')) {
             session()->flash('info', (string) trans('firefly.demo_user_export'));
@@ -90,6 +91,9 @@ final class IndexController extends Controller
         }
         $generator->setStart($firstDate);
         $result    = $generator->export();
+        $posthog->capture((string) auth()->id(), 'transactions_exported', [
+            'export_format' => 'csv',
+        ]);
 
         $name      = sprintf('%s_transaction_export.csv', Carbon::now()->format('Y_m_d'));
         $quoted    = sprintf('"%s"', addcslashes($name, '"\\'));

@@ -31,6 +31,7 @@ use FireflyIII\Exceptions\LockedOutException;
 use FireflyIII\Http\Controllers\Controller;
 use FireflyIII\Providers\RouteServiceProvider;
 use FireflyIII\Repositories\User\UserRepositoryInterface;
+use FireflyIII\Services\PostHogService;
 use FireflyIII\Support\Facades\AppConfiguration;
 use FireflyIII\Support\Facades\Steam;
 use FireflyIII\User;
@@ -84,7 +85,7 @@ final class LoginController extends Controller
      *
      * @throws ValidationException
      */
-    public function login(Request $request): JsonResponse|RedirectResponse
+    public function login(Request $request, PostHogService $posthog): JsonResponse|RedirectResponse
     {
         Log::channel('audit')->info(sprintf('User is trying to login using "%s"', $request->input($this->username())));
         Log::debug('User is trying to login.');
@@ -127,7 +128,17 @@ final class LoginController extends Controller
 
             // send a custom login event because laravel will also fire a login event if a "remember me"-cookie
             // restores the event.
-            event(new UserSuccessfullyLoggedIn($this->guard()->user()));
+            /** @var User $user */
+            $user = $this->guard()->user();
+            $posthog->identify((string) $user->id, [
+                'email'         => $user->email,
+                'user_group_id' => $user->user_group_id,
+            ]);
+            $posthog->capture((string) $user->id, 'user_logged_in', [
+                'authentication_guard' => (string) config('firefly.authentication_guard'),
+            ]);
+
+            event(new UserSuccessfullyLoggedIn($user));
 
             return $this->sendLoginResponse($request);
         }
