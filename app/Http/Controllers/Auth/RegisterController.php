@@ -28,6 +28,7 @@ use FireflyIII\Exceptions\FireflyException;
 use FireflyIII\Http\Controllers\Controller;
 use FireflyIII\Notifications\Notifiables\OwnerNotifiable;
 use FireflyIII\Repositories\User\UserRepositoryInterface;
+use FireflyIII\Services\PostHogService;
 use FireflyIII\Support\Facades\AppConfiguration;
 use FireflyIII\Support\Http\Controllers\CreateStuff;
 use FireflyIII\User;
@@ -90,6 +91,13 @@ final class RegisterController extends Controller
         event(new NewUserRegistered($owner, $user));
 
         $this->guard()->login($user);
+
+        // PostHog: Identify new user and track signup
+        $posthog = app(PostHogService::class);
+        $posthog->identify((string) $user->id, ['email' => $user->email]);
+        $posthog->capture((string) $user->id, 'user_registered', [
+            'signup_method' => 'form',
+        ]);
 
         session()->flash('success', (string) trans('firefly.registered'));
 

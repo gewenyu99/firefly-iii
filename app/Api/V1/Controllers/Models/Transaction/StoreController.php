@@ -32,6 +32,7 @@ use FireflyIII\Exceptions\FireflyException;
 use FireflyIII\Helpers\Collector\GroupCollectorInterface;
 use FireflyIII\Repositories\TransactionGroup\TransactionGroupRepositoryInterface;
 use FireflyIII\Rules\IsDuplicateTransaction;
+use FireflyIII\Services\PostHogService;
 use FireflyIII\Support\Http\Api\TransactionFilter;
 use FireflyIII\Support\JsonApi\Enrichments\TransactionGroupEnrichment;
 use FireflyIII\Transformers\TransactionGroupTransformer;
@@ -108,6 +109,18 @@ final class StoreController extends Controller
 
             throw new ValidationException($validator);
         }
+
+        // PostHog: Track transaction creation
+        /** @var User $apiUser */
+        $apiUser            = auth()->user();
+        $posthog            = app(PostHogService::class);
+        $firstTransaction   = $data['transactions'][0] ?? [];
+        $posthog->capture((string) $apiUser->id, 'transaction_created', [
+            'transaction_type' => $firstTransaction['type'] ?? 'unknown',
+            'has_budget'       => isset($firstTransaction['budget_id']) && $firstTransaction['budget_id'] > 0,
+            'has_category'     => !empty($firstTransaction['category_name']) || !empty($firstTransaction['category_id']),
+            'split_count'      => count($data['transactions']),
+        ]);
 
         $manager            = $this->getManager();
 
