@@ -34,6 +34,7 @@ use FireflyIII\Repositories\Budget\BudgetLimitRepositoryInterface;
 use FireflyIII\Repositories\Budget\BudgetRepositoryInterface;
 use FireflyIII\Repositories\Budget\OperationsRepositoryInterface;
 use FireflyIII\Repositories\Currency\CurrencyRepositoryInterface;
+use FireflyIII\Services\PostHogService;
 use FireflyIII\Support\Facades\Amount;
 use FireflyIII\Support\Facades\Preferences;
 use FireflyIII\Support\Facades\Steam;
@@ -162,6 +163,7 @@ final class BudgetLimitController extends Controller
         Log::debug(sprintf('Start: %s, end: %s', $start->format('Y-m-d'), $end->format('Y-m-d')));
 
         $limit    = $this->blRepository->find($budget, $currency, $start, $end);
+        $isUpdate = $limit instanceof BudgetLimit;
 
         // sanity check on amount:
         if (0 === bccomp($amount, '0')) {
@@ -194,6 +196,9 @@ final class BudgetLimitController extends Controller
         // parse notes, if any.
         $notes    = (string) $request->get('notes');
         $this->blRepository->setNoteText($limit, $notes);
+        app(PostHogService::class)->capture(auth()->user(), 'budget_limit_saved', [
+            'action' => $isUpdate ? 'updated' : 'created',
+        ]);
 
         if ($request->expectsJson()) {
             $array                           = $limit->toArray();
@@ -259,6 +264,9 @@ final class BudgetLimitController extends Controller
         }
 
         $limit                           = $this->blRepository->update($budgetLimit, ['amount' => $amount, 'notes' => $notes]);
+        app(PostHogService::class)->capture(auth()->user(), 'budget_limit_saved', [
+            'action' => 'updated',
+        ]);
         Preferences::mark();
         $array                           = $limit->toArray();
 

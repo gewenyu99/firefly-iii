@@ -33,6 +33,7 @@ use FireflyIII\Http\Requests\BulkEditJournalRequest;
 use FireflyIII\Models\TransactionJournal;
 use FireflyIII\Repositories\Budget\BudgetRepositoryInterface;
 use FireflyIII\Repositories\Journal\JournalRepositoryInterface;
+use FireflyIII\Services\PostHogService;
 use FireflyIII\Support\Facades\Preferences;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
@@ -125,6 +126,11 @@ final class BulkController extends Controller
         event(new WebhookMessagesRequestSending());
 
         Preferences::mark();
+        if ($count > 0) {
+            app(PostHogService::class)->capture(auth()->user(), 'transactions_bulk_edited', [
+                'transactions_updated' => $count,
+            ]);
+        }
         $request->session()->flash('success', trans_choice('firefly.mass_edited_transactions_success', $count));
 
         // redirect to previous URL:

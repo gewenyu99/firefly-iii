@@ -44,6 +44,7 @@ use Illuminate\Validation\ValidationException as LaravelValidationException;
 use Laravel\Passport\Exceptions\OAuthServerException as LaravelOAuthException;
 use League\OAuth2\Server\Exception\OAuthServerException;
 use Override;
+use PostHog\PostHog;
 use Symfony\Component\HttpFoundation\Exception\SuspiciousOperationException;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
@@ -228,6 +229,21 @@ class Handler extends ExceptionHandler
     public function report(Throwable $e): void
     {
         self::$lastError = $e;
+
+        if (!config('posthog.disabled', false) && config('posthog.api_key')) {
+            try {
+                PostHog::capture([
+                    'distinctId' => (string) (auth()->id() ?? 'anonymous'),
+                    'event'      => '$exception',
+                    'properties' => [
+                        '$exception_list' => [$e],
+                    ],
+                ]);
+            } catch (Throwable) {
+                // Error tracking must never interfere with the application's exception handling.
+            }
+        }
+
         $doMailError     = (bool) config('firefly.send_error_message');
         if ($this->shouldntReportLocal($e) || !$doMailError) {
             parent::report($e);

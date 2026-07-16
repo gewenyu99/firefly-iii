@@ -28,6 +28,7 @@ use FireflyIII\Http\Requests\NewUserFormRequest;
 use FireflyIII\Models\TransactionCurrency;
 use FireflyIII\Repositories\Account\AccountRepositoryInterface;
 use FireflyIII\Repositories\Currency\CurrencyRepositoryInterface;
+use FireflyIII\Services\PostHogService;
 use FireflyIII\Support\Facades\Preferences;
 use FireflyIII\Support\Http\Controllers\CreateStuff;
 use Illuminate\Contracts\View\Factory;
@@ -128,6 +129,10 @@ final class NewUserController extends Controller
             'attachments'        => true,
         ];
         Preferences::set('transaction_journal_optional_fields', $visibleFields);
+
+        app(PostHogService::class)->capture(auth()->user(), 'onboarding_completed', [
+            'setup_type' => 'initial_accounts',
+        ]);
 
         session()->flash('success', (string) trans('firefly.stored_new_accounts_new_user'));
         Preferences::mark();
