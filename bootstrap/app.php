@@ -38,6 +38,7 @@ use FireflyIII\Http\Middleware\VerifyCsrfToken;
 use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Foundation\Application;
+use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Foundation\Http\Middleware\ConvertEmptyStringsToNull;
 use Illuminate\Foundation\Http\Middleware\InvokeDeferredCallbacks;
@@ -162,7 +163,10 @@ $app = Application::configure(basePath: dirname(__DIR__))
                   })
                   ->withEvents(discover: [
                                              __DIR__ . '/../app/Listeners',
-                                         ])->create();
+                                         ])
+                  ->withExceptions(function (Exceptions $exceptions): void {
+                      //
+                  })->create();
 
 
 //$app->withEvents(discover: [
