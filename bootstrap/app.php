@@ -49,6 +49,8 @@ use Illuminate\Http\Middleware\ValidatePostSize;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 use Laravel\Passport\Http\Middleware\CreateFreshApiToken;
 use PragmaRX\Google2FALaravel\Middleware as MFAMiddleware;
+use PostHog\PostHog;
+use Throwable;
 
 /*
 |--------------------------------------------------------------------------
@@ -165,7 +167,20 @@ $app = Application::configure(basePath: dirname(__DIR__))
                                              __DIR__ . '/../app/Listeners',
                                          ])
                   ->withExceptions(function (Exceptions $exceptions): void {
-                      //
+                      $exceptions->report(function (Throwable $exception): void {
+                          if (config('posthog.disabled')) {
+                              return;
+                          }
+
+                          PostHog::captureException(
+                              $exception,
+                              auth()->id() !== null ? (string) auth()->id() : null,
+                              [
+                                  '$current_url'    => request()->fullUrl(),
+                                  '$request_method' => request()->method(),
+                              ]
+                          );
+                      });
                   })->create();
 
 

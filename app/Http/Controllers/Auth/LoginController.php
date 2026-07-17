@@ -31,6 +31,7 @@ use FireflyIII\Exceptions\LockedOutException;
 use FireflyIII\Http\Controllers\Controller;
 use FireflyIII\Providers\RouteServiceProvider;
 use FireflyIII\Repositories\User\UserRepositoryInterface;
+use FireflyIII\Services\PostHogService;
 use FireflyIII\Support\Facades\AppConfiguration;
 use FireflyIII\Support\Facades\Steam;
 use FireflyIII\User;
@@ -127,7 +128,9 @@ final class LoginController extends Controller
 
             // send a custom login event because laravel will also fire a login event if a "remember me"-cookie
             // restores the event.
-            event(new UserSuccessfullyLoggedIn($this->guard()->user()));
+            $user = $this->guard()->user();
+            app(PostHogService::class)->identify($user);
+            event(new UserSuccessfullyLoggedIn($user));
 
             return $this->sendLoginResponse($request);
         }
