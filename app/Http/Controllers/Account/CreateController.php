@@ -29,6 +29,7 @@ use FireflyIII\Helpers\Attachments\AttachmentHelperInterface;
 use FireflyIII\Http\Controllers\Controller;
 use FireflyIII\Http\Requests\AccountFormRequest;
 use FireflyIII\Repositories\Account\AccountRepositoryInterface;
+use FireflyIII\Services\PostHogService;
 use FireflyIII\Support\Facades\Preferences;
 use FireflyIII\Support\Http\Controllers\ModelInformation;
 use Illuminate\Contracts\View\Factory;
@@ -131,6 +132,9 @@ final class CreateController extends Controller
         $account   = $this->repository->store($data);
         $request->session()->flash('success', (string) trans('firefly.stored_new_account', ['name' => $account->name]));
         Preferences::mark();
+        app(PostHogService::class)->capture('account_created', [
+            'account_type' => $account->accountType->type,
+        ]);
 
         Log::channel('audit')->info('Stored new account.', $data);
 

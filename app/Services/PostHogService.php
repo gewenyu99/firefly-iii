@@ -2,8 +2,14 @@
 
 /**
  * PostHogService.php
+ * Copyright (c) 2019 james@firefly-iii.org
  *
  * This file is part of Firefly III (https://github.com/firefly-iii/firefly-iii).
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as
+ * published by the Free Software Foundation, either version 3 of the
+ * License, or (at your option) any later version.
  */
 
 declare(strict_types=1);
@@ -18,23 +24,25 @@ class PostHogService
 
     public function __construct()
     {
-        if (self::$initialized || !$this->isEnabled()) {
+        if (true === config('posthog.disabled') || self::$initialized) {
             return;
         }
 
-        PostHog::init(config('posthog.api_key'), [
-            'host' => config('posthog.host'),
+        PostHog::init((string) config('posthog.api_key'), [
+            'host' => (string) config('posthog.host'),
         ]);
 
         self::$initialized = true;
     }
 
     /**
+     * Capture a product action within the current PostHog request context.
+     *
      * @param array<string, mixed> $properties
      */
     public function capture(string $event, array $properties = [], ?string $distinctId = null): void
     {
-        if (!$this->isEnabled()) {
+        if (true === config('posthog.disabled')) {
             return;
         }
 
@@ -48,10 +56,5 @@ class PostHogService
             'event'      => $event,
             'properties' => $properties,
         ]);
-    }
-
-    private function isEnabled(): bool
-    {
-        return !config('posthog.disabled') && '' !== (string) config('posthog.api_key');
     }
 }

@@ -27,6 +27,7 @@ namespace FireflyIII\Http\Controllers\Transaction;
 use FireflyIII\Http\Controllers\Controller;
 use FireflyIII\Models\TransactionGroup;
 use FireflyIII\Repositories\TransactionGroup\TransactionGroupRepositoryInterface;
+use FireflyIII\Services\PostHogService;
 use FireflyIII\Support\Facades\Preferences;
 use FireflyIII\Support\Facades\Steam;
 use Illuminate\Contracts\View\Factory;
@@ -110,6 +111,9 @@ final class DeleteController extends Controller
         session()->flash('success', (string) trans('firefly.deleted_'.strtolower($objectType), ['description' => $group->title ?? $journal->description]));
         $this->repository->destroy($group);
         Preferences::mark();
+        app(PostHogService::class)->capture('transaction_deleted', [
+            'transaction_type' => $objectType,
+        ]);
 
         return redirect($this->getPreviousUrl('transactions.delete.url'));
     }
