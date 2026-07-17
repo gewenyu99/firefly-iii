@@ -91,7 +91,9 @@ final class RegisterController extends Controller
         event(new NewUserRegistered($owner, $user));
 
         $this->guard()->login($user);
-        app(PostHogService::class)->identify($user);
+        app(PostHogService::class)->capture('user_registered', [
+            'registration_method' => 'form',
+        ], (string) $user->id);
 
         session()->flash('success', (string) trans('firefly.registered'));
 

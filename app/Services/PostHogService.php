@@ -5,50 +5,53 @@
  *
  * This file is part of Firefly III (https://github.com/firefly-iii/firefly-iii).
  */
+
 declare(strict_types=1);
 
 namespace FireflyIII\Services;
 
-use FireflyIII\User;
 use PostHog\PostHog;
 
-/**
- * Initializes the PostHog SDK for application analytics.
- */
 class PostHogService
 {
     private static bool $initialized = false;
 
     public function __construct()
     {
-        if (self::$initialized || config('posthog.disabled')) {
+        if (self::$initialized || !$this->isEnabled()) {
             return;
         }
 
         PostHog::init(config('posthog.api_key'), [
-            'host'  => config('posthog.host'),
-            'debug' => config('posthog.debug'),
+            'host' => config('posthog.host'),
         ]);
 
         self::$initialized = true;
     }
 
     /**
-     * Associate analytics with a stable application user identifier.
+     * @param array<string, mixed> $properties
      */
-    public function identify(User $user): void
+    public function capture(string $event, array $properties = [], ?string $distinctId = null): void
     {
-        if (config('posthog.disabled')) {
+        if (!$this->isEnabled()) {
             return;
         }
 
-        PostHog::identify([
-            'distinctId' => (string) $user->id,
-            'properties' => [
-                '$set' => [
-                    'email' => $user->email,
-                ],
-            ],
+        $distinctId ??= auth()->id() !== null ? (string) auth()->id() : null;
+        if (null === $distinctId) {
+            return;
+        }
+
+        PostHog::capture([
+            'distinctId' => $distinctId,
+            'event'      => $event,
+            'properties' => $properties,
         ]);
+    }
+
+    private function isEnabled(): bool
+    {
+        return !config('posthog.disabled') && '' !== (string) config('posthog.api_key');
     }
 }

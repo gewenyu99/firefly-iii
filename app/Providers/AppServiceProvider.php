@@ -44,8 +44,6 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        $this->app->make(PostHogService::class);
-
         // do not check permissions for key files.
         Passport::$validateKeyPermissions = false;
 
@@ -91,6 +89,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(PostHogService::class);
+        $this->app->make(PostHogService::class);
 
         // Passport::ignoreRoutes();
         //        Passport::ignoreMigrations();

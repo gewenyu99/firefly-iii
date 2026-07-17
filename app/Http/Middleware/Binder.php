@@ -28,7 +28,6 @@ use FireflyIII\Support\Domain;
 use Illuminate\Contracts\Auth\Factory as Auth;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Route;
-use PostHog\PostHog;
 
 /**
  * Class Binder
@@ -65,18 +64,7 @@ class Binder
             }
         }
 
-        if (config('posthog.disabled') || !$this->auth->check()) {
-            return $next($request);
-        }
-
-        $context               = PostHog::contextFromHeaders($request->headers->all());
-        $context['distinctId'] = (string) $this->auth->id();
-
-        return PostHog::withContext(
-            $context,
-            static fn () => $next($request),
-            ['fresh' => true]
-        );
+        return $next($request);
     }
 
     /**
