@@ -29,7 +29,6 @@ use FireflyIII\Models\TransactionGroup;
 use FireflyIII\Repositories\Account\AccountRepositoryInterface;
 use FireflyIII\Repositories\TransactionGroup\TransactionGroupRepositoryInterface;
 use FireflyIII\Services\Internal\Update\GroupCloneService;
-use FireflyIII\Services\PostHogService;
 use FireflyIII\Support\Facades\AppConfiguration;
 use FireflyIII\Support\Facades\Preferences;
 use Illuminate\Contracts\View\Factory;
@@ -76,7 +75,6 @@ final class CreateController extends Controller
                 $newGroup = $service->cloneGroup($group);
 
                 Preferences::mark();
-                app(PostHogService::class)->capture('transaction_cloned');
 
                 $title    = $newGroup->title ?? $newGroup->transactionJournals->first()->description;
                 $link     = route('transactions.show', [$newGroup->id]);

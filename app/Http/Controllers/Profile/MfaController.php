@@ -33,7 +33,6 @@ use FireflyIII\Http\Middleware\IsDemoUser;
 use FireflyIII\Http\Requests\ExistingTokenFormRequest;
 use FireflyIII\Http\Requests\TokenFormRequest;
 use FireflyIII\Repositories\User\UserRepositoryInterface;
-use FireflyIII\Services\PostHogService;
 use FireflyIII\Support\Facades\Preferences;
 use FireflyIII\User;
 use Illuminate\Contracts\View\Factory;
@@ -124,7 +123,6 @@ final class MfaController extends Controller
         $user          = auth()->user();
         Log::channel('audit')->info(sprintf('User "%s" has generated new backup codes.', $user->email));
         event(new UserHasGeneratedNewBackupCodes($user));
-        app(PostHogService::class)->capture('mfa_backup_codes_generated');
 
         return view('profile.mfa.backup-codes-post')->with(['codes' => $codes]);
     }
@@ -180,7 +178,6 @@ final class MfaController extends Controller
         // send user notification.
         Log::channel('audit')->info(sprintf('User "%s" has disabled MFA', $user->email));
         event(new UserHasDisabledMFA($user));
-        app(PostHogService::class)->capture('mfa_disabled');
 
         return redirect(route('profile.index'));
     }
@@ -272,7 +269,6 @@ final class MfaController extends Controller
         // send user notification.
         Log::channel('audit')->info(sprintf('User "%s" has enabled MFA', $user->email));
         event(new UserHasEnabledMFA($user));
-        app(PostHogService::class)->capture('mfa_enabled');
 
         return redirect(route('profile.mfa.backup-codes'));
     }

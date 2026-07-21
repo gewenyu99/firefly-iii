@@ -91,8 +91,9 @@ final class IndexController extends Controller
         }
         $generator->setStart($firstDate);
         $result    = $generator->export();
-        app(PostHogService::class)->capture('data_exported', [
+        app(PostHogService::class)->capture(null, 'data_exported', [
             'export_format' => 'csv',
+            'export_scope' => 'transactions',
         ]);
 
         $name      = sprintf('%s_transaction_export.csv', Carbon::now()->format('Y_m_d'));

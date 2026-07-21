@@ -130,11 +130,12 @@ final class CreateController extends Controller
     {
         $data      = $request->getAccountData();
         $account   = $this->repository->store($data);
+        app(PostHogService::class)->capture(null, 'account_created', [
+            'account_type' => $account->accountType->type,
+            'has_attachments' => $request->hasFile('attachments'),
+        ]);
         $request->session()->flash('success', (string) trans('firefly.stored_new_account', ['name' => $account->name]));
         Preferences::mark();
-        app(PostHogService::class)->capture('account_created', [
-            'account_type' => $account->accountType->type,
-        ]);
 
         Log::channel('audit')->info('Stored new account.', $data);
 

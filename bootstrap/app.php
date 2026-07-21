@@ -165,6 +165,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
                                              __DIR__ . '/../app/Listeners',
                                          ])
                   ->withExceptions(function (Exceptions $exceptions): void {
+                      //
                   })->create();
 
 

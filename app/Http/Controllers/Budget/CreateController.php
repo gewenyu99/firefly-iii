@@ -114,12 +114,13 @@ final class CreateController extends Controller
         $data     = $request->getBudgetData();
 
         $budget   = $this->repository->store($data);
+        app(PostHogService::class)->capture(null, 'budget_created', [
+            'auto_budget_type' => $data['auto_budget_type'] ?? 'none',
+            'has_attachments' => $request->hasFile('attachments'),
+        ]);
         $this->repository->cleanupBudgets();
         $request->session()->flash('success', (string) trans('firefly.stored_new_budget', ['name' => $budget->name]));
         Preferences::mark();
-        app(PostHogService::class)->capture('budget_created', [
-            'auto_budget_type' => $data['auto_budget_type'] ?? null,
-        ]);
 
         Log::channel('audit')->info('Stored new budget.', $data);
 

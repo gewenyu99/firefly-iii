@@ -110,10 +110,11 @@ final class DeleteController extends Controller
         $objectType = strtolower($journal->transaction_type_type ?? $journal->transactionType->type);
         session()->flash('success', (string) trans('firefly.deleted_'.strtolower($objectType), ['description' => $group->title ?? $journal->description]));
         $this->repository->destroy($group);
-        Preferences::mark();
-        app(PostHogService::class)->capture('transaction_deleted', [
+        app(PostHogService::class)->capture(null, 'transaction_deleted', [
             'transaction_type' => $objectType,
+            'journal_count' => $group->transactionJournals->count(),
         ]);
+        Preferences::mark();
 
         return redirect($this->getPreviousUrl('transactions.delete.url'));
     }

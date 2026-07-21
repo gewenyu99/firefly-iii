@@ -34,7 +34,6 @@ use FireflyIII\Models\TransactionJournal;
 use FireflyIII\Repositories\Bill\BillRepositoryInterface;
 use FireflyIII\Repositories\Budget\BudgetRepositoryInterface;
 use FireflyIII\Repositories\Recurring\RecurringRepositoryInterface;
-use FireflyIII\Services\PostHogService;
 use FireflyIII\Support\Facades\Preferences;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
@@ -241,9 +240,6 @@ final class CreateController extends Controller
 
         $request->session()->flash('success', (string) trans('firefly.stored_new_recurrence', ['title' => $recurrence->title]));
         Preferences::mark();
-        app(PostHogService::class)->capture('recurrence_created', [
-            'transaction_type' => $data['transaction_type'] ?? null,
-        ]);
 
         // store attachment(s):
         /** @var null|array $files */
