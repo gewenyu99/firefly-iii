@@ -29,6 +29,7 @@ use FireflyIII\Http\Controllers\Controller;
 use FireflyIII\Models\Account;
 use FireflyIII\Models\PiggyBank;
 use FireflyIII\Repositories\PiggyBank\PiggyBankRepositoryInterface;
+use FireflyIII\Services\PostHogService;
 use FireflyIII\Support\Facades\Amount;
 use FireflyIII\Support\Facades\Preferences;
 use Illuminate\Contracts\View\Factory;
@@ -174,6 +175,10 @@ final class AmountController extends Controller
                 ])
             );
             Preferences::mark();
+            app(PostHogService::class)->capture(null, 'piggy_bank_funds_added', [
+                'account_count' => count($piggyBank->accounts),
+                'has_target_amount' => 0 !== bccomp($piggyBank->target_amount, '0'),
+            ]);
 
             return redirect(route('piggy-banks.index'));
         }
@@ -223,6 +228,10 @@ final class AmountController extends Controller
                 ])
             );
             Preferences::mark();
+            app(PostHogService::class)->capture(null, 'piggy_bank_funds_removed', [
+                'account_count' => count($piggyBank->accounts),
+                'has_target_amount' => 0 !== bccomp($piggyBank->target_amount, '0'),
+            ]);
 
             return redirect(route('piggy-banks.index'));
         }

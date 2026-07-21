@@ -29,6 +29,7 @@ use FireflyIII\Http\Requests\TriggerRecurrenceRequest;
 use FireflyIII\Jobs\CreateRecurringTransactions;
 use FireflyIII\Models\Recurrence;
 use FireflyIII\Repositories\Recurring\RecurringRepositoryInterface;
+use FireflyIII\Services\PostHogService;
 use FireflyIII\Support\Facades\Preferences;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Collection;
@@ -81,6 +82,9 @@ final class TriggerController extends Controller
 
         $groups                     = $job->getGroups();
         $this->repository->markGroupsAsNow($groups);
+        app(PostHogService::class)->capture(null, 'recurrence_triggered', [
+            'created_transaction_groups' => $groups->count(),
+        ]);
         $recurrence->latest_date    = $backupDate;
         $recurrence->latest_date_tz = $backupDate?->format('e');
         $recurrence->save();

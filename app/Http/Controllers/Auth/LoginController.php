@@ -31,6 +31,7 @@ use FireflyIII\Exceptions\LockedOutException;
 use FireflyIII\Http\Controllers\Controller;
 use FireflyIII\Providers\RouteServiceProvider;
 use FireflyIII\Repositories\User\UserRepositoryInterface;
+use FireflyIII\Services\PostHogService;
 use FireflyIII\Support\Facades\AppConfiguration;
 use FireflyIII\Support\Facades\Steam;
 use FireflyIII\User;
@@ -124,6 +125,12 @@ final class LoginController extends Controller
             Log::debug(sprintf('Redirect after login is %s.', $this->redirectPath()));
 
             // if you just logged in, it can't be that you have a valid 2FA cookie.
+            $user = $this->guard()->user();
+            $posthog = app(PostHogService::class);
+            $posthog->identify((string) $user->getAuthIdentifier(), ['email' => $user->email]);
+            $posthog->capture((string) $user->getAuthIdentifier(), 'user_logged_in', [
+                'authentication_guard' => (string) config('firefly.authentication_guard'),
+            ]);
 
             // send a custom login event because laravel will also fire a login event if a "remember me"-cookie
             // restores the event.
@@ -167,6 +174,11 @@ final class LoginController extends Controller
         }
         if ('remote_user_guard' === $authGuard) {
             session()->flash('error', trans('firefly.cant_logout_guard'));
+        }
+
+        $user = $this->guard()->user();
+        if (null !== $user) {
+            app(PostHogService::class)->capture((string) $user->getAuthIdentifier(), 'user_logged_out');
         }
 
         // also logout current 2FA tokens.

@@ -26,6 +26,7 @@ namespace FireflyIII\Http\Middleware;
 
 use Closure;
 use FireflyIII\Exceptions\FireflyException;
+use FireflyIII\Services\PostHogService;
 use FireflyIII\User;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Contracts\Auth\Factory as Auth;
@@ -62,7 +63,7 @@ class Authenticate
     {
         $this->authenticate($request, $guards);
 
-        return $next($request);
+        return app(PostHogService::class)->withRequestContext($request, static fn () => $next($request));
     }
 
     /**
