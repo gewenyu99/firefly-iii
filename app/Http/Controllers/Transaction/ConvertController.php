@@ -40,6 +40,7 @@ use FireflyIII\Models\TransactionJournal;
 use FireflyIII\Models\TransactionType;
 use FireflyIII\Repositories\Account\AccountRepositoryInterface;
 use FireflyIII\Services\Internal\Update\JournalUpdateService;
+use FireflyIII\Services\PostHogService;
 use FireflyIII\Support\Facades\Amount;
 use FireflyIII\Support\Facades\Steam;
 use FireflyIII\Support\Http\Controllers\ModelInformation;
@@ -164,6 +165,10 @@ final class ConvertController extends Controller
         // correct transfers:
         $group->refresh();
 
+        app(PostHogService::class)->capture('transaction_converted', [
+            'destination_type' => $destinationType->type,
+            'journal_count'    => $group->transactionJournals->count(),
+        ]);
         session()->flash('success', (string) trans('firefly.converted_to_'.$destinationType->type));
         $flags   = new TransactionGroupEventFlags();
         $objects = TransactionGroupEventObjects::collectFromTransactionGroup($group);

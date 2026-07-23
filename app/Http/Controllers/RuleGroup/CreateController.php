@@ -27,6 +27,7 @@ namespace FireflyIII\Http\Controllers\RuleGroup;
 use FireflyIII\Http\Controllers\Controller;
 use FireflyIII\Http\Requests\RuleGroupFormRequest;
 use FireflyIII\Repositories\RuleGroup\RuleGroupRepositoryInterface;
+use FireflyIII\Services\PostHogService;
 use FireflyIII\Support\Facades\Preferences;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
@@ -85,6 +86,7 @@ final class CreateController extends Controller
     {
         $data      = $request->getRuleGroupData();
         $ruleGroup = $this->repository->store($data);
+        app(PostHogService::class)->capture('rule_group_created');
 
         session()->flash('success', (string) trans('firefly.created_new_rule_group', ['title' => $ruleGroup->title]));
         Preferences::mark();

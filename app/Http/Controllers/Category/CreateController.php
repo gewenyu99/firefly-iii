@@ -29,6 +29,7 @@ use FireflyIII\Helpers\Attachments\AttachmentHelperInterface;
 use FireflyIII\Http\Controllers\Controller;
 use FireflyIII\Http\Requests\CategoryFormRequest;
 use FireflyIII\Repositories\Category\CategoryRepositoryInterface;
+use FireflyIII\Services\PostHogService;
 use FireflyIII\Support\Facades\Preferences;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
@@ -88,6 +89,7 @@ final class CreateController extends Controller
     {
         $data     = $request->getCategoryData();
         $category = $this->repository->store($data);
+        app(PostHogService::class)->capture('category_created');
 
         $request->session()->flash('success', (string) trans('firefly.stored_category', ['name' => $category->name]));
         Preferences::mark();

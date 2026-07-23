@@ -26,6 +26,7 @@ namespace FireflyIII\Http\Middleware;
 
 use Closure;
 use FireflyIII\Exceptions\FireflyException;
+use FireflyIII\Services\PostHogService;
 use FireflyIII\User;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Contracts\Auth\Factory as Auth;
@@ -61,6 +62,15 @@ class Authenticate
     public function handle($request, Closure $next, ...$guards)
     {
         $this->authenticate($request, $guards);
+
+        $user = auth()->user();
+        if ($user instanceof User) {
+            app(PostHogService::class)->identify((string) $user->getAuthIdentifier(), [
+                'email' => $user->email,
+            ]);
+
+            return app(PostHogService::class)->withRequestContext($request, (string) $user->getAuthIdentifier(), $next);
+        }
 
         return $next($request);
     }
